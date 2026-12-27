@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Red Canyon buggy racing</title>
+<meta name="claude:search" content="A realistic 3D off-road buggy racing game in the browser. Drive a V8 sand buggy around a 4.7 km desert canyon loop against five computer drivers, with long-travel suspension, dust, jumps, lap times and four cameras. Works with keyboard, gamepad and touch. Also known as a sand rail, dune buggy or desert rally racing game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800;1,900&display=swap">
+<style>
+:root{color-scheme:dark;--bone:#f3ebdc;--red:#c8401a;--ink:#17120e;--dim:rgba(243,235,220,.72)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#2a1a10;color:var(--bone);font:500 17px/1.35 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button,select{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
+.pad{padding:max(18px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
+#load,#menu,#pause,#result{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end}
+#load{background:linear-gradient(#5d7f98 0,#c9b79c 46%,#a65a30 47%,#4a2513 100%);z-index:9;transition:opacity .7s}
+h1{font:italic 900 clamp(50px,min(11vw,15vh),148px)/.82 "Barlow Condensed","Arial Narrow",Impact,sans-serif;letter-spacing:-.02em;text-wrap:balance}
+#load p{font-size:22px;margin-top:16px}
+#bar{height:6px;background:rgba(23,18,14,.35);margin-top:14px;max-width:520px}#bar i{display:block;height:100%;width:2%;background:var(--bone);transition:width .3s}
+#menu{background:linear-gradient(90deg,rgba(23,14,8,.74),rgba(23,14,8,.30) 48%,transparent 72%)}
+#menu .sub{font-size:clamp(18px,2vw,24px);color:var(--dim);margin:10px 0 16px;max-width:30em}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:420px;margin-bottom:18px}.opts>div{grid-column:1/-1}
+.opts label{font-size:16px;color:var(--dim);display:block}
+.opts select{display:block;width:100%;height:46px;margin-top:4px;padding:0 10px;background:rgba(23,18,14,.72);border:1px solid rgba(243,235,220,.28);border-radius:4px;color:var(--bone);font-size:19px;font-weight:600}
+.sw{display:flex;gap:8px;margin-top:4px;height:46px;align-items:center}.sw button{width:34px;height:34px;min-width:0;border-radius:50%;border:2px solid rgba(243,235,220,.35);padding:0;cursor:pointer;flex:none}.sw button[aria-pressed=true]{border-color:var(--bone);box-shadow:0 0 0 3px rgba(243,235,220,.35)}
+.go{background:var(--red);border:0;border-radius:4px;height:62px;padding:0 38px;font:italic 800 32px/1 "Barlow Condensed","Arial Narrow",sans-serif;cursor:pointer;align-self:flex-start}.go:hover{background:#dc4c22}
+.alt{background:rgba(23,18,14,.72);border:1px solid rgba(243,235,220,.3);border-radius:4px;height:50px;padding:0 22px;font-size:20px;font-weight:600;cursor:pointer}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.keys{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:18px;color:var(--dim);max-width:560px}.keys b{color:var(--bone);font-weight:700}
+.tip{margin-top:10px;font-size:16px;color:var(--dim);max-width:560px}.cred{margin-top:10px;font-size:14px;color:rgba(243,235,220,.55);max-width:40em}.cred a{color:inherit}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3;text-shadow:0 1px 6px rgba(20,10,4,.55)}
+#hud>*{position:absolute}
+#place{left:max(24px,env(safe-area-inset-left));top:max(18px,env(safe-area-inset-top));display:flex;align-items:flex-start;gap:16px}
+#pos{font:italic 900 96px/.8 "Barlow Condensed","Arial Narrow",sans-serif}#pos small{font-size:40px;font-weight:800;opacity:.8}
+#times{font-size:21px;line-height:1.25;font-variant-numeric:tabular-nums}#times b{font-size:30px;font-weight:700;display:block;line-height:1.05}
+#order{left:max(24px,env(safe-area-inset-left));top:134px;list-style:none;padding:0;font-size:18px;font-variant-numeric:tabular-nums}
+#order li{display:grid;grid-template-columns:22px 118px 64px;gap:6px;padding:1px 8px 1px 6px;background:rgba(23,14,8,.42)}#order li.me{background:var(--red)}#order span:last-child{text-align:right;opacity:.85}
+#map{right:max(22px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));width:190px;height:190px}
+#gauge{right:max(16px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:300px;height:230px}
+#msg{left:0;right:0;top:24%;text-align:center;font:italic 900 clamp(60px,12vw,170px)/.9 "Barlow Condensed","Arial Narrow",sans-serif;opacity:0;transition:opacity .25s}
+#note{left:0;right:0;top:15%;text-align:center;font-size:27px;font-weight:700;opacity:0;transition:opacity .25s}
+#pause,#result{background:rgba(23,14,8,.66);justify-content:center;align-items:flex-start}
+h2{font:italic 900 clamp(48px,8vw,96px)/.9 "Barlow Condensed","Arial Narrow",sans-serif;margin-bottom:16px}
+#result table{border-collapse:collapse;font-size:23px;margin-bottom:22px;font-variant-numeric:tabular-nums}#result td,#result th{padding:5px 22px 5px 0;text-align:left;border-bottom:1px solid rgba(243,235,220,.18);font-weight:600}#result th{color:var(--dim);font-size:17px}#result tr.me td{color:#ff9a70}
+#meter{position:fixed;left:50%;transform:translateX(-50%);top:10px;z-index:8;background:rgba(15,10,6,.78);padding:5px 12px;border-radius:4px;font-size:15px;white-space:pre;font-variant-numeric:tabular-nums;pointer-events:none}
+[hidden]{display:none!important}
+#touch{position:fixed;inset:0;z-index:4;pointer-events:none}#touch button{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));width:78px;height:78px;border-radius:50%;border:2px solid rgba(243,235,220,.5);background:rgba(23,14,8,.36);pointer-events:auto;font-size:18px;font-weight:700;touch-action:none}
+#tl{left:22px}#tr{left:116px}#tg{right:22px;height:104px!important;width:92px!important;border-radius:20px!important}#tb{right:126px}#th{right:126px;bottom:118px!important;width:64px!important;height:64px!important}#tn{right:26px;bottom:142px!important;width:84px!important;height:84px!important;border-color:#8fb0ff!important}#tc{right:22px;bottom:auto!important;top:210px;width:56px!important;height:56px!important}#tp{left:50%;margin-left:-28px;top:14px;bottom:auto!important;width:56px!important;height:44px!important;border-radius:10px!important}
+body.touch #gauge{right:200px;bottom:0;width:230px;height:176px}body.touch #order{display:none}
+@media(max-width:760px){#pos{font-size:64px}#pos small{font-size:28px}#times{font-size:17px}#times b{font-size:23px}#order{top:96px;font-size:15px}#order li{grid-template-columns:16px 82px 50px}#map{width:112px;height:112px}#gauge{width:210px;height:161px}.keys{font-size:15px}body.touch #gauge{right:auto;left:0;bottom:116px;width:180px;height:138px}#touch button{width:70px;height:70px}#tl{left:14px}#tr{left:94px}#tg{right:14px;width:84px!important}#tb{right:108px}#th{right:108px;bottom:104px!important}#tn{right:14px;bottom:138px!important}#tp{left:auto;right:140px;margin:0;top:70px}}
+@media(max-height:560px){h1{font-size:50px}#menu .sub{margin:4px 0 6px;font-size:16px}.sw{height:38px}.opts{gap:4px 12px}.cred,.keys,.tip{display:none}.opts{margin-bottom:10px}#order{display:none}#map{width:110px;height:110px}#tc{top:14px;right:150px}}
+@media(max-width:900px){#meter{top:auto;bottom:4px;font-size:12px;padding:3px 8px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="load" class="pad"><h1>Red Canyon</h1><p id="ltext">Loading the desert</p><div id="bar"><i></i></div></div>
+<div id="menu" class="pad" hidden>
+  <h1>Red Canyon</h1><p class="sub">4.7 km of canyon floor, five rivals and a V8 behind your head.</p>
+  <div class="opts">
+    <label for="laps">Laps<select id="laps"><option value="1">1 lap</option><option value="2" selected>2 laps</option><option value="3">3 laps</option><option value="5">5 laps</option></select></label>
+    <label for="diff">Rivals<select id="diff"><option value="easy">Relaxed</option><option value="even" selected>Even match</option><option value="hard">Tough</option></select></label>
+    <label for="boost">Booster<select id="boost"><option value="plasma">Plasma</option><option value="nitro">Nitro</option><option value="ion">Ion</option></select></label>
+    <label for="qual">Graphics<select id="qual"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+    <div><label>Paint</label><div class="sw" id="paint"></div></div>
+  </div>
+  <div class="row"><button class="go" id="start">Start race</button><button class="alt" id="reload" hidden>Reload with new graphics</button></div>
+  <div class="keys"><span><b>W A S D / arrows</b> drive</span><span><b>E / Shift</b> booster</span><span><b>Space</b> handbrake</span><span><b>C</b> camera</span><span><b>R</b> back on track</span><span><b>M</b> sound</span><span><b>P</b> pause</span></div>
+  <p class="tip"><span id="btip"></span> <span id="gtip"></span></p>
+  <p class="cred">Sky and ground scans: Poly Haven (CC0). Gravel and sand textures: Babylon.js Assets (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), recoloured. Sounds: Pixabay (Snoops_Audio, karlosdearma, TanwerAman, freesound_community and others). Made with Three.js and Rapier.</p>
+</div>
+<div id="hud" hidden>
+  <div id="place"><div id="pos">6<small>/6</small></div><div id="times"><b id="tcur">0:00.0</b><span id="tlap">Lap 1 of 2</span><br><span id="tbest"></span></div></div>
+  <ol id="order"></ol><canvas id="map" width="380" height="380"></canvas><canvas id="gauge" width="600" height="460"></canvas><div id="msg"></div><div id="note"></div>
+</div>
+<div id="touch" hidden><button id="tl" aria-label="Steer left">◀</button><button id="tr" aria-label="Steer right">▶</button><button id="tg">Gas</button><button id="tb">Brake</button><button id="th">Drift</button><button id="tn">Boost</button><button id="tc">Cam</button><button id="tp" aria-label="Pause">II</button></div>
+<div id="pause" class="pad" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button class="alt" id="restart">Restart race</button><button class="alt" id="quit">Main menu</button></div></div>
+<div id="result" class="pad" hidden><h2 id="rtitle"></h2><table id="rtab"></table><div class="row"><button class="go" id="again">Race again</button><button class="alt" id="tomenu">Main menu</button></div></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
